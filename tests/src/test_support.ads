@@ -14,6 +14,17 @@ package Test_Support is
    function Passed return Natural;
    function Failed return Natural;
 
+   --  Runs the tests of one unit and prints one line for it: how many of
+   --  its checks passed and failed. A test procedure that made no check
+   --  at all counts as a failure (a test that runs nothing). Test_Main
+   --  calls every test procedure through Run (tools/check_docs.py).
+   procedure Run (Unit : String; Test : not null access procedure);
+
+   --  Called by a test procedure that cannot run in this build (the
+   --  fault campaign without injection points): Run then prints the unit
+   --  as skipped, with the reason, instead of failing it for no checks.
+   procedure Skip (Reason : String);
+
    --  Decodes a hex string of a vector file with Adacrypt.From_Hex, so
    --  that every vector checks it as well; "-" stands for the empty
    --  string, and a broken string raises Constraint_Error.

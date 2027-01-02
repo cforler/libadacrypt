@@ -48,6 +48,12 @@ Checks:
   examples    a code block after "<!-- example: PATH -->" in a .md file
               is the file PATH, word for word (the first program of
               docs/getting-started.md, which make examples builds)
+  test-summary
+              every test procedure that tests/src/test_main.adb withs is
+              called through Test_Support.Run, which prints one line per
+              unit and fails a unit that made no check (L-35)
+  changelog   the section of a released version in CHANGELOG.md is the
+              one of its tag, where the tag is in the clone (L-36)
   narrowing   no Byte (X and 16#FF#) and the like in src/: at -O0 its
               range check is a branch on X (checklist C3); Byte'Mod (X)
   preconditions
@@ -59,6 +65,7 @@ Checks:
               test whose name contains the quoted evidence
 """
 import glob
+import hashlib
 import os
 import re
 import subprocess
@@ -794,6 +801,85 @@ def check_wipe_tests():
             error("tools/check_docs.py, WIPE_ELSEWHERE: %s has no Wipe in a public spec" % name)
 
 
+# ---------------------------------------------------------- test summary
+
+TEST_UNIT = r"(?:Adacrypt\.)?(?:AES\.)?Test_\w+"
+
+
+def check_test_summary():
+    main = read("tests/src/test_main.adb")
+    withed = set(re.findall(r"^with\s+(%s);" % TEST_UNIT, main, re.M)) - {"Test_Support"}
+    run = set(re.findall(r"Test_Support\.Run\s*\(\s*\"[^\"]+\",\s*(%s)'Access\s*\)" % TEST_UNIT, main))
+    for name in sorted(withed - run):
+        error("tests/src/test_main.adb: %s is not called through Test_Support.Run "
+              "(one summary line per unit, L-35)" % name)
+    for m in re.finditer(r"^\s+(%s);" % TEST_UNIT, main, re.M):
+        error("tests/src/test_main.adb: %s is called directly; call it through "
+              "Test_Support.Run (L-35)" % m.group(1))
+    units = re.findall(r"Test_Support\.Run\s*\(\s*\"([^\"]+)\"", main)
+    for u in sorted({u for u in units if units.count(u) > 1}):
+        error("tests/src/test_main.adb: the unit name \"%s\" is used twice" % u)
+
+
+# ------------------------------------------------------------- changelog
+
+def changelog_sections(text):
+    """The sections of released versions in CHANGELOG.md: version -> text
+    from its heading up to the next heading of a version or the link
+    references at the end."""
+    out = {}
+    for m in re.finditer(r"^## \[(\d[^\]]*)\].*?(?=^## \[|^\[Unreleased\]:|\Z)", text, re.M | re.S):
+        out[m.group(1)] = m.group(0).rstrip()
+    return out
+
+
+# Released sections changed on purpose after their tag, with the
+# fingerprint of the section as it is now (the first 16 hex digits of
+# its SHA-256) and the reason. A later change of such a section needs a
+# new fingerprint here.
+CHANGELOG_AMENDED = {
+    "2.0.0-alpha.3": ("941b084e0ef28abe", "links to the GitHub security advisories (#97), "
+                      "published after the release"),
+}
+
+
+def check_changelog():
+    """The section of a released version is the one its tag has: a rebase
+    or merge can move a line of [Unreleased] into a released section
+    without a conflict (L-36). Versions whose tag is not in the clone
+    are skipped; with CHECK_DOCS_REQUIRE_TAGS set (CI), a clone without
+    any release tag is an error."""
+    tags = subprocess.run(["git", "tag", "-l", "v*"], capture_output=True,
+                          text=True).stdout.split()
+    if not tags:
+        if os.environ.get("CHECK_DOCS_REQUIRE_TAGS"):
+            error("CHANGELOG.md: no release tags in this clone (fetch them: "
+                  "actions/checkout with fetch-tags: true)")
+        return
+    now = changelog_sections(read("CHANGELOG.md"))
+    for version, section in sorted(now.items()):
+        tag = "v" + version
+        if tag not in tags:
+            continue
+        old = subprocess.run(["git", "show", "%s:CHANGELOG.md" % tag],
+                             capture_output=True, text=True)
+        if old.returncode != 0:
+            continue
+        then = changelog_sections(old.stdout).get(version)
+        if then is None or then == section:
+            continue
+        amended = CHANGELOG_AMENDED.get(version)
+        digest = hashlib.sha256(section.encode()).hexdigest()[:16]
+        if amended and amended[0] == digest:
+            continue
+        if amended:
+            error("CHANGELOG.md: the section of %s changed again after its amendment "
+                  "(fingerprint %s; tools/check_docs.py, CHANGELOG_AMENDED)" % (version, digest))
+        else:
+            error("CHANGELOG.md: the section of %s differs from the one of tag %s "
+                  "(a line of [Unreleased] moved into it? L-36)" % (version, tag))
+
+
 # -------------------------------------------------------------- examples
 
 EXAMPLE = re.compile(r"^<!-- example: (\S+) -->\n```\w*\n(.*?)^```$", re.M | re.S)
@@ -820,7 +906,8 @@ def check_examples():
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
           check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes,
-          check_toc, check_wipe_tests, check_examples, check_narrowing]
+          check_toc, check_wipe_tests, check_examples, check_narrowing,
+          check_test_summary, check_changelog]
 
 
 def main(argv):

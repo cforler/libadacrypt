@@ -75,4 +75,20 @@ expect_refusal "evidence without a test" \
 expect_refusal "a fault reaction of detect unlike that of inject" \
   "sed -i 's/^      Memory.Scrub_Stack;$/      null;/' src/fault/detect/adacrypt-fault.adb" \
   "Stop differs; the fault campaign tests only the second"
+expect_refusal "a test procedure called without a summary line" \
+  "sed -i \"s/Test_Support.Run (\\\"SHA-2\\\", Test_SHA2'Access);/Test_SHA2;/\" tests/src/test_main.adb" \
+  "Test_SHA2 is not called through Test_Support.Run"
+# A line of [Unreleased] that a rebase moved into a released section: the
+# copy gets the tag of the newest release on its first commit.
+fresh
+version=$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' CHANGELOG.md | head -1)
+(cd "$tmp/repo" && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm t \
+  && git -c tag.gpgSign=false tag "v$version" \
+  && sed -i "/^## \[$version\]/{n;s/^\$/\n- moved here by a rebase\n/}" CHANGELOG.md)
+if out=$(cd "$tmp/repo" && python3 -I "$root/tools/check_docs.py" check 2>&1); then
+  echo "check accepted: a changed released section"; exit 1
+fi
+echo "$out" | grep -q "the section of $version differs from the one of tag" \
+  || { echo "unexpected message for a changed released section: $out"; exit 1; }
+
 echo "test_check_docs: every difference refused"

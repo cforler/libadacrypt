@@ -11,14 +11,15 @@ the release workflow puts it into the release notes (docs/releases.md).
 **Contents**
 
 - [\[Unreleased\]](#unreleased)
-- [\[2.0.0-alpha.4\] - 2027-01-02](#200-alpha4---2027-01-02)
   - [Changed](#changed)
+- [\[2.0.0-alpha.4\] - 2027-01-02](#200-alpha4---2027-01-02)
+  - [Changed](#changed-1)
   - [Security](#security)
   - [Added](#added)
 - [\[2.0.0-alpha.3\] - 2026-12-29](#200-alpha3---2026-12-29)
   - [Security](#security-1)
   - [Added](#added-1)
-  - [Changed](#changed-1)
+  - [Changed](#changed-2)
   - [Fixed](#fixed)
 - [\[2.0.0-alpha.2\] - 2026-12-25](#200-alpha2---2026-12-25)
   - [Security](#security-2)
@@ -31,6 +32,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 <!-- /toc -->
 
 ## [Unreleased]
+
+### Changed
+
+- `make test` prints one line per tested unit with its number of checks,
+  and fails a unit whose tests made no check (L-35).
 
 ## [2.0.0-alpha.4] - 2027-01-02
 

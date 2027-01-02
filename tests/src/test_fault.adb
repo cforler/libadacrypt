@@ -909,8 +909,7 @@ begin
    Use_Output (16);
    C_Key_Setup ("AES key setup and one block", Points_Expected => 8);
    if not Any_Points then
-      Ada.Text_IO.Put_Line
-        ("Fault campaign: skipped (library not built with ADACRYPT_FAULT=inject)");
+      Test_Support.Skip ("library not built with ADACRYPT_FAULT=inject");
       return;
    end if;
    C_Block ("AES.Encrypt_Block");

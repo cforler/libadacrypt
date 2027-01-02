@@ -52,6 +52,8 @@ how we know the change works (a check that can fail).
 - [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
 - [L-33: six pull requests shared twenty runners (2027-01-02)](#l-33-six-pull-requests-shared-twenty-runners-2027-01-02)
 - [L-34: one queue for all jobs of the same matrix index (2027-01-02)](#l-34-one-queue-for-all-jobs-of-the-same-matrix-index-2027-01-02)
+- [L-35: the test output named three of 37 units (2027-01-02)](#l-35-the-test-output-named-three-of-37-units-2027-01-02)
+- [L-36: a rebase moved a changelog line into a released section (2027-01-02)](#l-36-a-rebase-moved-a-changelog-line-into-a-released-section-2027-01-02)
 
 <!-- /toc -->
 
@@ -976,3 +978,62 @@ nobody looked at how many jobs ran at once.
 **How we know it works.** The step fails on the workflow of `main` as
 #132 left it (ten groups with `github.job`) and passes on this one. In
 the run of #134 the heavy jobs of one run run at the same time again.
+
+## L-35: the test output named three of 37 units (2027-01-02)
+
+**What happened.** `make test` printed "Passed: 1816 Failed: 0" and,
+above it, lines of only three units (AES-GCM, AES-CMAC, CTR_DRBG),
+which printed progress of their own. The maintainer asked why only
+those three were tested. All 37 units ran, but the output did not show
+it, and a unit whose test procedure ran no check at all (a loop over an
+empty vector file, a call that was lost in a merge) would not have
+shown either: the total would only have been smaller.
+
+**Why the process allowed it.** `Test_Support.Check` counted all checks
+in two global counters; nothing counted them per unit, and nothing
+required a test procedure to make a check.
+
+**What changed** (#137): `Test_Main` calls every test procedure through
+`Test_Support.Run (Unit, Test'Access)`, which prints one line per unit
+("ok    SHA-2: 14 checks passed", or "FAIL  ...: N passed, M FAILED")
+and fails a unit that made no check. A unit that cannot run in a build
+says so with `Test_Support.Skip` (the fault campaign without injection
+points) and is printed as "skip". The check `test-summary` of
+tools/check_docs.py refuses a test procedure that `Test_Main` withs but
+calls directly or not at all.
+
+**How we know it works.** `make test` prints one line for each of the
+37 units. Before `Skip` existed, the fault campaign of a build without
+injection points failed with "no checks ran", which is the refusal the
+change is meant to give. tools/test_check_docs.sh expects the check to
+refuse a direct call of `Test_SHA2`.
+
+## L-36: a rebase moved a changelog line into a released section (2027-01-02)
+
+**What happened.** The branch of #137 added a line under `[Unreleased]`
+of CHANGELOG.md. Meanwhile #136 released 2.0.0-alpha.4 and turned
+`[Unreleased]` into the section of that release. The rebase onto `main`
+reported no conflict: git found the line's context (the heading
+"### Changed" and the entry below it) in the new section of 2.0.0-alpha.4
+and put the line there. The released notes of 2.0.0-alpha.4 would have
+named a change that is not in it.
+
+**Why the process allowed it.** Git merges by context, not by meaning;
+`make checks` passed, since nothing compared a released section with the
+release. The mistake was seen only because the diff against `main` was
+read after the rebase.
+
+**What changed** (#137): the check `changelog` of tools/check_docs.py
+compares the section of every released version with the section in
+CHANGELOG.md at the release's tag. A section changed on purpose after
+its release (2.0.0-alpha.3 got the links to its security advisories in
+#97) is recorded in `CHANGELOG_AMENDED` with the fingerprint of its text
+and the reason. The first job of CI fetches the tags and requires them
+(`CHECK_DOCS_REQUIRE_TAGS`), so that the check cannot pass by skipping.
+
+**How we know it works.** The check refuses the branch as the rebase
+left it, and found the amendment of 2.0.0-alpha.3 on the first run,
+before it was recorded. tools/test_check_docs.sh tags a copy of the
+repository and expects the check to refuse a line added to the newest
+released section.
+

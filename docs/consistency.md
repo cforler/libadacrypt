@@ -29,6 +29,8 @@ what is covered, and what is not and why.
 | the reaction to a detected fault (`Stop`, `Check`, `Check_Equal`) | `src/fault/detect/adacrypt-fault.adb` | `src/fault/inject/adacrypt-fault.adb`, which the fault campaign tests | the same text: `tools/check_docs.py` |
 | types with a `Wipe` checked byte by byte | `tests/src/test_wipe.adb` (an instance of `Check_Wipe` per type) | the public specs in `src/` | every type of a public unit with a `Wipe` has one, or a reason in `WIPE_ELSEWHERE`: `tools/check_docs.py` |
 | the first program of the guide | docs/getting-started.md (code block after `<!-- example: ... -->`) | `examples/src/first.adb` | the same, word for word: `tools/check_docs.py`; built and run by `make examples`; the steps around it (a new Alire project) run by `make first-program-check` (CI) |
+| released sections of the changelog | CHANGELOG.md | the section at the release's tag | the same, or an amendment recorded with its fingerprint and reason in `CHANGELOG_AMENDED`; a clone without tags skips it, CI fetches them: `tools/check_docs.py` (L-36) |
+| a summary line per tested unit | `tests/src/test_main.adb` | the test procedures it withs | each is called through `Test_Support.Run`: `tools/check_docs.py` (L-35) |
 | reviewed survivors of mutation testing | `tools/mutation_survivors.txt`, `tools/mutation_backlog.txt` | the sources | checked: `tools/mutation.py lint` |
 
 `tools/check_docs.py check` runs in the job "Changes" of CI; its own test
