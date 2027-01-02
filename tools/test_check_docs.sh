@@ -75,4 +75,7 @@ expect_refusal "evidence without a test" \
 expect_refusal "a fault reaction of detect unlike that of inject" \
   "sed -i 's/^      Memory.Scrub_Stack;$/      null;/' src/fault/detect/adacrypt-fault.adb" \
   "Stop differs; the fault campaign tests only the second"
+expect_refusal "a test procedure called without a summary line" \
+  "sed -i \"s/Test_Support.Run (\\\"SHA-2\\\", Test_SHA2'Access);/Test_SHA2;/\" tests/src/test_main.adb" \
+  "Test_SHA2 is not called through Test_Support.Run"
 echo "test_check_docs: every difference refused"

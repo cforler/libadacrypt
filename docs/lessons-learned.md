@@ -52,6 +52,7 @@ how we know the change works (a check that can fail).
 - [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
 - [L-33: six pull requests shared twenty runners (2027-01-02)](#l-33-six-pull-requests-shared-twenty-runners-2027-01-02)
 - [L-34: one queue for all jobs of the same matrix index (2027-01-02)](#l-34-one-queue-for-all-jobs-of-the-same-matrix-index-2027-01-02)
+- [L-35: the test output named three of 37 units (2027-01-02)](#l-35-the-test-output-named-three-of-37-units-2027-01-02)
 
 <!-- /toc -->
 
@@ -976,3 +977,33 @@ nobody looked at how many jobs ran at once.
 **How we know it works.** The step fails on the workflow of `main` as
 #132 left it (ten groups with `github.job`) and passes on this one. In
 the run of #134 the heavy jobs of one run run at the same time again.
+
+## L-35: the test output named three of 37 units (2027-01-02)
+
+**What happened.** `make test` printed "Passed: 1816 Failed: 0" and,
+above it, lines of only three units (AES-GCM, AES-CMAC, CTR_DRBG),
+which printed progress of their own. The maintainer asked why only
+those three were tested. All 37 units ran, but the output did not show
+it, and a unit whose test procedure ran no check at all (a loop over an
+empty vector file, a call that was lost in a merge) would not have
+shown either: the total would only have been smaller.
+
+**Why the process allowed it.** `Test_Support.Check` counted all checks
+in two global counters; nothing counted them per unit, and nothing
+required a test procedure to make a check.
+
+**What changed** (#137): `Test_Main` calls every test procedure through
+`Test_Support.Run (Unit, Test'Access)`, which prints one line per unit
+("ok    SHA-2: 14 checks passed", or "FAIL  ...: N passed, M FAILED")
+and fails a unit that made no check. A unit that cannot run in a build
+says so with `Test_Support.Skip` (the fault campaign without injection
+points) and is printed as "skip". The check `test-summary` of
+tools/check_docs.py refuses a test procedure that `Test_Main` withs but
+calls directly or not at all.
+
+**How we know it works.** `make test` prints one line for each of the
+37 units. Before `Skip` existed, the fault campaign of a build without
+injection points failed with "no checks ran", which is the refusal the
+change is meant to give. tools/test_check_docs.sh expects the check to
+refuse a direct call of `Test_SHA2`.
+

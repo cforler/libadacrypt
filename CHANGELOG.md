@@ -36,6 +36,9 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Changed
 
+- `make test` prints one line per tested unit with its number of checks,
+  and fails a unit whose tests made no check (L-35).
+
 - The library is called libadacrypt everywhere (was "Ada Crypto Library
   2.0", "ACL 2.0"): README, documentation, the header of every file, SBOM
   and OSCAL data, the OpenSSF answers. The names of files (`acl-check.sh`,

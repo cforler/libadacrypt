@@ -3,6 +3,7 @@
 
 with Ada.Directories;
 with Ada.Streams.Stream_IO;
+with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 
 package body Test_Support is
@@ -22,6 +23,40 @@ package body Test_Support is
 
    function Passed return Natural is (Pass_Count);
    function Failed return Natural is (Fail_Count);
+
+   Skip_Reason : Ada.Strings.Unbounded.Unbounded_String;
+   Skipped     : Boolean := False;
+
+   procedure Skip (Reason : String) is
+   begin
+      Skipped := True;
+      Skip_Reason := Ada.Strings.Unbounded.To_Unbounded_String (Reason);
+   end Skip;
+
+   procedure Run (Unit : String; Test : not null access procedure) is
+      Pass_0 : constant Natural := Pass_Count;
+      Fail_0 : constant Natural := Fail_Count;
+   begin
+      Skipped := False;
+      Test.all;
+      declare
+         P : constant Natural := Pass_Count - Pass_0;
+         F : constant Natural := Fail_Count - Fail_0;
+      begin
+         if Skipped and then P + F = 0 then
+            Ada.Text_IO.Put_Line
+              ("skip  " & Unit & ": " & Ada.Strings.Unbounded.To_String (Skip_Reason));
+         elsif P + F = 0 then
+            Fail_Count := Fail_Count + 1;
+            Ada.Text_IO.Put_Line ("FAIL  " & Unit & ": no checks ran");
+         elsif F = 0 then
+            Ada.Text_IO.Put_Line ("ok    " & Unit & ":" & P'Image & " checks passed");
+         else
+            Ada.Text_IO.Put_Line
+              ("FAIL  " & Unit & ":" & P'Image & " passed," & F'Image & " FAILED");
+         end if;
+      end;
+   end Run;
 
    function Vector_Hex (Text : String) return Adacrypt.Byte_Array is
    begin
