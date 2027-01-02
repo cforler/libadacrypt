@@ -59,6 +59,8 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-tags: true   # check_docs compares released CHANGELOG sections with their tags
 
       # Every action of another repository is pinned to a full commit hash:
       # a tag or branch (v7) can be moved to other code at any time, which
@@ -137,7 +139,7 @@ jobs:
       # check refuses what it is meant to find.
       - name: Documentation consistent with the code
         run: |
-          python3 tools/check_docs.py check
+          CHECK_DOCS_REQUIRE_TAGS=1 python3 tools/check_docs.py check
           tools/test_check_docs.sh
 
       - name: Package diagram up to date

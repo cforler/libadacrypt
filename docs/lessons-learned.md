@@ -53,6 +53,7 @@ how we know the change works (a check that can fail).
 - [L-33: six pull requests shared twenty runners (2027-01-02)](#l-33-six-pull-requests-shared-twenty-runners-2027-01-02)
 - [L-34: one queue for all jobs of the same matrix index (2027-01-02)](#l-34-one-queue-for-all-jobs-of-the-same-matrix-index-2027-01-02)
 - [L-35: the test output named three of 37 units (2027-01-02)](#l-35-the-test-output-named-three-of-37-units-2027-01-02)
+- [L-36: a rebase moved a changelog line into a released section (2027-01-02)](#l-36-a-rebase-moved-a-changelog-line-into-a-released-section-2027-01-02)
 
 <!-- /toc -->
 
@@ -1006,4 +1007,33 @@ calls directly or not at all.
 injection points failed with "no checks ran", which is the refusal the
 change is meant to give. tools/test_check_docs.sh expects the check to
 refuse a direct call of `Test_SHA2`.
+
+## L-36: a rebase moved a changelog line into a released section (2027-01-02)
+
+**What happened.** The branch of #137 added a line under `[Unreleased]`
+of CHANGELOG.md. Meanwhile #136 released 2.0.0-alpha.4 and turned
+`[Unreleased]` into the section of that release. The rebase onto `main`
+reported no conflict: git found the line's context (the heading
+"### Changed" and the entry below it) in the new section of 2.0.0-alpha.4
+and put the line there. The released notes of 2.0.0-alpha.4 would have
+named a change that is not in it.
+
+**Why the process allowed it.** Git merges by context, not by meaning;
+`make checks` passed, since nothing compared a released section with the
+release. The mistake was seen only because the diff against `main` was
+read after the rebase.
+
+**What changed** (#137): the check `changelog` of tools/check_docs.py
+compares the section of every released version with the section in
+CHANGELOG.md at the release's tag. A section changed on purpose after
+its release (2.0.0-alpha.3 got the links to its security advisories in
+#97) is recorded in `CHANGELOG_AMENDED` with the fingerprint of its text
+and the reason. The first job of CI fetches the tags and requires them
+(`CHECK_DOCS_REQUIRE_TAGS`), so that the check cannot pass by skipping.
+
+**How we know it works.** The check refuses the branch as the rebase
+left it, and found the amendment of 2.0.0-alpha.3 on the first run,
+before it was recorded. tools/test_check_docs.sh tags a copy of the
+repository and expects the check to refuse a line added to the newest
+released section.
 
