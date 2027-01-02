@@ -54,6 +54,7 @@ how we know the change works (a check that can fail).
 - [L-34: one queue for all jobs of the same matrix index (2027-01-02)](#l-34-one-queue-for-all-jobs-of-the-same-matrix-index-2027-01-02)
 - [L-35: the test output named three of 37 units (2027-01-02)](#l-35-the-test-output-named-three-of-37-units-2027-01-02)
 - [L-36: a rebase moved a changelog line into a released section (2027-01-02)](#l-36-a-rebase-moved-a-changelog-line-into-a-released-section-2027-01-02)
+- [L-37: two unclear failures while publishing 2.0.0-alpha.4 (2027-01-02)](#l-37-two-unclear-failures-while-publishing-200-alpha4-2027-01-02)
 
 <!-- /toc -->
 
@@ -1036,4 +1037,38 @@ left it, and found the amendment of 2.0.0-alpha.3 on the first run,
 before it was recorded. tools/test_check_docs.sh tags a copy of the
 repository and expects the check to refuse a line added to the newest
 released section.
+
+## L-37: two unclear failures while publishing 2.0.0-alpha.4 (2027-01-02)
+
+**What happened.** Two steps of the release stopped with a message that
+did not say what to do:
+
+- `./acl-check.sh 2.0.0-alpha.4` stopped with "curl: (22) … 404" and
+  "cannot download". The tag had been created with `make release-tag`
+  but not pushed, so there was no release yet.
+- `alr publish` stopped at its last step with "No commits between
+  alire-project:stable-1.4.0 and cforler:release/libadacrypt-2.0.0-alpha.4",
+  twice. alr copies the manifest into its own clone of the index and
+  commits only if `git status` shows a change; the maintainer's global
+  ignore file (`core.excludesFile`) had the line `*`, so the manifest was
+  ignored, nothing was committed, and alr pushed the branch anyway. Found
+  by reading the source of alr 2.1.1 (`alire-publish-submit.adb`) and
+  `git check-ignore -v` in alr's clone.
+
+**Why the process allowed it.** docs/releases.md did not say when
+acl-check.sh can run, and acl-check.sh did not tell a missing release
+from a broken download. The alr step had only been run with
+`--skip-submit`, which stops before the commit.
+
+**What changed** (#138): acl-check.sh names the reason when a file
+cannot be downloaded: no tag on GitHub, a tag without a release (the
+workflow still runs or failed), or a release without that file.
+docs/releases.md says to run it after the workflow, and explains the
+"No commits between" failure of `alr publish` with the command that finds
+the ignore rule and the one that publishes without it.
+
+**How we know it works.** `./acl-check.sh 0.0.0-none` stops with "there
+is no tag v0.0.0-none on GitHub"; tools/test_acl_check.sh (CI job
+"Release artefacts (dry run)") expects that message. The alr workaround published
+2.0.0-alpha.4 (alire-project/alire-index#2590).
 

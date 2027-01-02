@@ -235,6 +235,10 @@ Releases are made from `main` only, from reviewed and tested commits.
    - checks that provenance as `acl-check.sh` will, and publishes the
      GitHub release; versions with a suffix (`-alpha.1`) as pre-releases
      (job `publish`).
+
+   When the workflow has finished (a few minutes), check the release as
+   a user would: `./acl-check.sh X.Y.Z`. Before that it stops and says
+   why: the tag is not on GitHub yet, or there is no release for it yet.
 4. Publish the release in the Alire community index, from a clean
    clone at the tag, with a GitHub token (classic, scope `public_repo`
    only) in `GH_TOKEN`:
@@ -249,6 +253,29 @@ Releases are made from `main` only, from reviewed and tested commits.
    commit, so the release cannot change afterwards; the index maintainers
    review the first release by hand. `alr publish --skip-submit` does all
    checks without opening the pull request.
+
+   If the last step fails with "No commits between alire-project:… and
+   …:release/libadacrypt-X.Y.Z", git ignored the new manifest in alr's
+   copy of the index, so alr pushed a branch without it (alr 2.1.1
+   commits only if `git status` shows a change, and pushes anyway). The
+   cause found with 2.0.0-alpha.4 was a global ignore file
+   (`core.excludesFile`) with the line `*`. To see the rule, in alr's
+   copy of the index (`~/.local/share/alire/publish/community`; alr's
+   data folder):
+
+   ```sh
+   git check-ignore -v index/li/libadacrypt/libadacrypt-X.Y.Z.toml
+   ```
+
+   and to publish without the global ignore file, back in the clone:
+
+   ```sh
+   GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0=/dev/null alr publish
+   ```
+
+   alr creates the index pull request as a draft: once its checks have
+   passed, mark it "Ready for review". The token is needed only for
+   `alr publish`; delete it afterwards.
 5. If a security vulnerability was fixed, name it in the release notes
    (`gh release edit vX.Y.Z --notes-file ...`). Once security advisories
    are in force (SECURITY.md), publish the advisory with the fixed

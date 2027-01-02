@@ -4,7 +4,8 @@
 #
 # acl-check.sh can fail: it must pass the published release VERSION, and
 # report FAIL (exit status 1) when the archive is damaged: one changed
-# byte breaks the checksums, the SBOM hash and the provenance. Needs
+# byte breaks the checksums, the SBOM hash and the provenance; and it
+# names the reason for a version that was never released. Needs
 # network access to GitHub and the GitHub CLI.
 #
 # Usage: tools/test_acl_check.sh VERSION
@@ -29,4 +30,10 @@ fi
 for check in "checksums do not match" "SBOM does not match" "adacrypt-$version.tar.gz: no attestation found" "the archive differs"; do
   grep -q "$check" "$tmp/bad.txt" || { cat "$tmp/bad.txt"; echo "missing: $check"; exit 1; }
 done
-echo "acl-check.sh: passes $version, rejects a damaged archive"
+# A version that was never released is refused with the reason.
+if ./acl-check.sh 0.0.0-none > "$tmp/none.txt" 2>&1; then
+  cat "$tmp/none.txt"; echo "acl-check.sh accepted a version that does not exist"; exit 1
+fi
+grep -q "there is no tag v0.0.0-none on GitHub" "$tmp/none.txt" \
+  || { cat "$tmp/none.txt"; echo "missing: the reason for a version that does not exist"; exit 1; }
+echo "acl-check.sh: passes $version, rejects a damaged archive and a version that does not exist"
