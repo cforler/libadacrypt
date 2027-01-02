@@ -125,13 +125,24 @@ echo "libadacrypt release $tag"
 echo "Files in $dir"
 
 # --- Download --------------------------------------------------------------
+# Says why a file of the release could not be downloaded: most often the
+# tag is not pushed yet, or the release workflow has not finished (L-37).
+missing() {
+  if get "$API/repos/$SLUG/releases/tags/$tag" "$work/release.json" 2>/dev/null; then
+    echo "acl-check: release $tag exists, but has no file $1" >&2
+  elif get "$API/repos/$SLUG/git/ref/tags/$tag" "$work/ref.json" 2>/dev/null; then
+    echo "acl-check: tag $tag is on GitHub, but there is no release for it yet: the release workflow is still running or failed (Actions, workflow Release)" >&2
+  else
+    echo "acl-check: there is no tag $tag on GitHub: not released, or not pushed yet (git push origin $tag)" >&2
+  fi
+}
 cd "$dir"
 for f in "$archive" "$sbom" SHA256SUMS SHA512SUMS; do
   if [ -n "${ACL_CHECK_FILES:-}" ]; then
     cp "$ACL_CHECK_FILES/$f" "$f"
   else
     get "https://github.com/$SLUG/releases/download/$tag/$f" "$f" \
-      || { echo "acl-check: cannot download $f of $tag" >&2; exit 1; }
+      || { echo "acl-check: cannot download $f of $tag" >&2; missing "$f"; exit 1; }
   fi
 done
 
